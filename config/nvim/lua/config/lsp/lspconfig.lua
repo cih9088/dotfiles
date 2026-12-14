@@ -15,10 +15,6 @@ local function get_config(server_name)
   if cmp_nvim_lsp then
     capabilities = cmp_nvim_lsp.default_capabilities(capabilities)
   end
-  local lsp_status = utils.safe_require({ "lsp-status", ignore = true })
-  if lsp_status then
-    capabilities = vim.tbl_extend("keep", capabilities, lsp_status.capabilities)
-  end
 
   config.capabilities = capabilities
   return config
@@ -32,6 +28,11 @@ function M.setup()
   --    local name = vim.fn.fnamemodify(v, ':t:r')
   --    configs_to_be_enabled[name] = true
   -- end
+
+  local lsp_progress = utils.safe_require({ "lsp-progress", ignore = true })
+  if lsp_progress then
+    lsp_progress.setup()
+  end
 
   for _, file in ipairs(vim.api.nvim_get_runtime_file("lua/config/lsp/servers/*.lua", true)) do
     local file_name = file:match("[^/]*.lua$")
@@ -71,12 +72,6 @@ function M.setup()
     group = vim.api.nvim_create_augroup("UserLspConfig", {}),
     callback = function(ev)
       local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
-
-      -- Setup statusline
-      local lsp_status = utils.safe_require({ "lsp-status", ignore = true })
-      if lsp_status then
-        lsp_status.on_attach(client)
-      end
 
       -- Setup signature help
       local lsp_signature = utils.safe_require({ "lsp_signature", ignore = true })

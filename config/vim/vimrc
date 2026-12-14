@@ -109,7 +109,7 @@
     Plug 'williamboman/mason-lspconfig.nvim'
     Plug 'jay-babu/mason-null-ls.nvim'
     Plug 'neovim/nvim-lspconfig'
-    Plug 'nvim-lua/lsp-status.nvim'
+    Plug 'linrongbin16/lsp-progress.nvim'
     Plug 'nvimtools/none-ls.nvim'
     Plug 'stevearc/conform.nvim'
 

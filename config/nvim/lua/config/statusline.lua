@@ -3,16 +3,7 @@ local api = vim.api
 
 local utils = require("utils")
 
-local lsp_status = utils.safe_require({ "lsp-status", ignore = true })
-if lsp_status ~= nil then
-  lsp_status.config({
-    current_function = false,
-    show_filename = true,
-    diagnostics = false,
-    status_symbol = "",
-  })
-  lsp_status.register_progress()
-end
+local lsp_progress = utils.safe_require({ "lsp-progress", ignore = true })
 
 local M = {}
 
@@ -256,8 +247,8 @@ M.get_line_col = function()
   return "%(%l:%c%V%) %4(%p%%%)"
 end
 
-M.lsp_status = function(self)
-  if self:is_truncated(self.trunc_width.lsp_status) then
+M.lsp_progress = function(self)
+  if self:is_truncated(self.trunc_width.lsp_progress) then
     return ""
   end
 
@@ -272,9 +263,9 @@ M.lsp_status = function(self)
   -- end
   -- msg = string.sub(msg, 1, -2)
 
-  if lsp_status ~= nil then
-    msg = msg .. require("lsp-status").status()
-  end
+   if lsp_progress ~= nil then
+     msg = msg .. lsp_progress.progress()
+   end
 
   return msg
 end
@@ -300,7 +291,7 @@ M.set_active = function(self)
     " ",
     "%=",
     " ",
-    self:lsp_status(),
+    self:lsp_progress(),
     " ",
     self:diagnostic(),
     " ",
@@ -333,5 +324,6 @@ vim.cmd([[
       autocmd!
       autocmd WinEnter,BufEnter * setlocal statusline=%!v:lua.Statusline('active')
       autocmd WinLeave,BufLeave * setlocal statusline=%!v:lua.Statusline('inactive')
+      autocmd User LspProgressStatusUpdated redrawstatus
    augroup END
 ]])
