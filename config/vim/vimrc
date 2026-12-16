@@ -64,6 +64,11 @@
   Plug 'tpope/vim-abolish'
   Plug 'tpope/vim-dispatch'
   Plug 'tpope/vim-endwise'
+  if has("nvim-0.13")
+    " keep using netrw and vinegar instead of new dir.lua plugin
+    let g:loaded_nvim_dir_plugin = 1
+    packadd netrw
+  endif
   " Use forked repo due to annoying bug
   " https://github.com/tpope/vim-vinegar/issues/136#issuecomment-1993962767
   " Plug 'tpope/vim-vinegar'
