@@ -347,9 +347,6 @@ function M.setup()
   codelldb_setup()
   delve_setup()
   lua_setup()
-
-  -- Override default configurations with `launch.json`
-  require("dap.ext.vscode").load_launchjs(".vscode/launch.json")
 end
 
 return M
