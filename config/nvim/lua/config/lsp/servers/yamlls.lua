@@ -1,5 +1,20 @@
 local utils = require("utils")
 
+local function get_schemas()
+  local schemastore = utils.safe_require({ "schemastore", ignore = true })
+  local schemas = {
+    ["https://schemastore.org/kustomization.json"] = "kustomization.{yml,yaml}",
+    ["https://raw.githubusercontent.com/compose-spec/compose-go/master/schema/compose-spec.json"] = "docker-compose*.{yml,yaml}",
+    ["https://schemastore.org/github-workflow"] = ".github/workflows/*",
+    ["https://schemastore.org/github-action"] = ".github/action.{yml,yaml}",
+  }
+
+  if schemastore then
+    schemas = schemastore.yaml.schemas()
+  end
+  return schemas
+end
+
 return {
   settings = {
     yaml = {
@@ -8,10 +23,7 @@ return {
         -- Avoid TypeError: Cannot read properties of undefined (reading 'length')
         url = "",
       },
-      schemas = {
-        ["https://json.schemastore.org/kustomization.json"] = "kustomization.{yml,yaml}",
-        ["https://raw.githubusercontent.com/docker/compose/master/compose/config/compose_spec.json"] = "docker-compose*.{yml,yaml}",
-      },
+      schemas = get_schemas(),
     },
   },
   on_attach = function(client, bufnr)

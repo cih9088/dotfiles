@@ -134,6 +134,7 @@
     Plug 'windwp/nvim-ts-autotag'
     Plug 'dmmulroy/ts-error-translator.nvim'
     Plug 'diogo464/kubernetes.nvim'
+    Plug 'b0o/schemastore.nvim'
   else
     Plug 'SirVer/ultisnips'  " snippet engine
     Plug 'neoclide/coc.nvim', { 'branch': 'release' }
