@@ -15,6 +15,13 @@ local function get_schemas()
   return schemas
 end
 
+local kubernetes = utils.safe_require("kubernetes")
+if kubernetes then
+  -- only generate the schema if the files don't already exists.
+  -- run `:KubernetesGenerateSchema` manually to generate the schema if needed.
+  kubernetes.setup({ schema_generate_always = false })
+end
+
 return {
   settings = {
     yaml = {
@@ -28,40 +35,37 @@ return {
   },
   on_attach = function(client, bufnr)
     local bufname = vim.api.nvim_buf_get_name(bufnr)
+    if bufname == "" then return end
+
     local filepath = vim.fn.fnamemodify(bufname, ":p")
-    local ctr = 0
+    -- look for first 10 lines only
+    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, 10, false)
 
-    for line in utils.iter_lines_from(filepath) do
-      -- look for first 10 lines only
-      if not line or ctr > 10 then
-        break
-      end
-
+    for _, line in ipairs(lines) do
       if line:sub(1, #"apiVersion") == "apiVersion" then
         local key = "kubernetes"
 
-        local kubernetes = utils.safe_require("kubernetes")
         if kubernetes then
           key = kubernetes.yamlls_schema()
         end
 
         local existing = client.config.settings.yaml.schemas[key]
+        local updated = false
         if existing then
-          existing = existing:sub(2):sub(1, -2)
-          client.config.settings.yaml.schemas[key] = "{" .. existing .. "," .. filepath .. "}"
+          if not vim.tbl_contains(existing, filepath) then
+            table.insert(existing, filepath)
+            updated = true
+          end
         else
-          client.config.settings.yaml.schemas[key] = "{" .. filepath .. "}"
-          vim.cmd([[
-                augroup kubernetesYamlls
-                  autocmd!
-                  autocmd FileType yaml LspRestart yamlls
-                augroup END
-              ]])
+          client.config.settings.yaml.schemas[key] = { filepath }
+          updated = true
+        end
+
+        if updated then
+          client:notify("workspace/didChangeConfiguration", { settings = client.config.settings })
         end
         break
       end
-
-      ctr = ctr + 1
     end
   end,
 }
