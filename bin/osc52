@@ -5,7 +5,6 @@
 # Copies the contents of the given files (or stdin if no files are given) to
 # the terminal that runs this program.  If this program is run inside tmux(1),
 # then it also copies the given contents into tmux's current clipboard buffer.
-# If this program is run inside X11, then it also copies to the X11 clipboard.
 #
 # This is achieved by writing an OSC 52 escape sequence to the said terminal.
 # The maximum length of an OSC 52 escape sequence is 100_000 bytes, of which
@@ -13,8 +12,6 @@
 # 99_992 bytes by the base64-encoded result of 74_994 bytes of copyable text.
 #
 # In other words, this program can only copy up to 74_994 bytes of its input.
-# However, in such cases, this program tries to bypass the input length limit
-# by copying directly to the X11 clipboard if a $DISPLAY server is available;
 # otherwise, it emits a warning (on stderr) about the number of bytes dropped.
 #
 # See http://en.wikipedia.org/wiki/Base64 for the 4*ceil(n/3) length formula.
@@ -29,17 +26,25 @@
 # The maximum length of an OSC 52 escape sequence is 100_000 bytes, of which
 # 7 bytes are occupied by a "\033]52;c;" header, 1 byte by a "\a" footer, and
 # 99_992 bytes by the base64-encoded result of 74_994 bytes of copyable text
-maxlen=74994
+maxlen=99992
 
-# get data either form stdin or from file
-buf=$( cat "$@" )
+# Validate input files
+for file in "$@"; do
+  [ "$file" = "-" ] && continue
+  if [ ! -r "$file" ] || [ -d "$file" ]; then
+    printf 'cannot read file: %s\n' "$file" >&2
+    exit 1
+  fi
+done
 
-# Copy via OSC 52 ANSI escape sequence to controlling terminal
-buflen=$( printf %s "$buf" | wc -c )
+# encode input from stdin or files as base64
+buf=$(cat "$@" | base64 | tr -d '\r\n')
+buflen=${#buf}
 
 # warn if exceeds maxlen
 if [ "$buflen" -gt "$maxlen" ]; then
-  printf "input is %d bytes too long" "$(( buflen - maxlen ))" >&2
+  printf 'OSC52 payload truncated by %d bytes\n' "$((buflen - maxlen))" >&2
+  buf=$(printf %s "$buf" | head -c "$maxlen")
 fi
 
 # resolve target terminal to send escape sequence
@@ -77,5 +82,5 @@ tmux_passthrough () {
 printf "$( tmux_passthrough "\033]52;c;!\a" )" > "$target_tty"
 
 # build up OSC 52 ANSI escape sequence
-seq="\033]52;c;$( printf %s "$buf" | head -c $maxlen | base64 | tr -d '\r\n' )\007"
+seq="\033]52;c;${buf}\007"
 printf "$( tmux_passthrough "$seq" )" > "$target_tty"
