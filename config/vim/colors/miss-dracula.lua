@@ -235,10 +235,8 @@ local groups = vim.tbl_extend('error', statusline_groups, {
     ['@struct'] = { fg = colors.cyan },
     ['@typeParameter'] = { fg = colors.cyan },
 
-    -- Package manager.
-    LazyDimmed = { fg = colors.grey },
-
     -- LSP.
+    ComplHint = { link = 'Comment' },
     DiagnosticDeprecated = { strikethrough = true, fg = colors.fg },
     DiagnosticError = { fg = colors.red },
     DiagnosticFloatingError = { fg = colors.red },
@@ -258,7 +256,6 @@ local groups = vim.tbl_extend('error', statusline_groups, {
     DiagnosticVirtualTextWarn = { fg = colors.yellow, bg = colors.transparent_yellow },
     DiagnosticWarn = { fg = colors.yellow },
     LspCodeLens = { fg = colors.cyan, underline = true },
-    LspFloatWinBorder = { fg = colors.comment },
     LspInlayHint = { fg = colors.lavender, italic = true },
     LspReferenceRead = { bg = colors.transparent_blue },
     LspReferenceText = {},
@@ -377,8 +374,8 @@ local groups = vim.tbl_extend('error', statusline_groups, {
     -- Links.
     HighlightUrl = { underline = true, fg = colors.neon_cyan, sp = colors.neon_cyan },
 
-    -- CodeCompanion.
-    CodeCompanionInlineDiffHint = { link = 'LspCodeLens' },
+    -- AI completions.
+    MinuetVirtualText = { link = 'Comment' },
 })
 
 for group, opts in pairs(groups) do

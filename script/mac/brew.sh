@@ -142,7 +142,7 @@ brew install --yes pandoc
 brew install --yes dockutil
 brew install --yes htop
 brew install --yes jq
-brew install --yes awscli
+brew install --yes awscli docker-credential-helper-ecr
 brew install --yes azure-cli
 brew install --yes gcloud-cli
 brew install --yes kubernetes-cli

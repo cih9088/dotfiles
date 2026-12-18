@@ -35,3 +35,6 @@ palette = 14=#65B8C1
 # white
 palette = 7=#BBBBBB
 palette = 15=#8E8E8E
+
+cursor-color = cell-foreground
+cursor-text = cell-background
