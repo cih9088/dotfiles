@@ -289,50 +289,35 @@
 
 
   " ChangeBackground changes theme and background
-  function! ChangeBackground(...)
-
-    " default background
-    let l:background = "dark"
-
-    " Change background
+  function! ChangeBackground(...) abort
     if !empty($TMUX)
-      if system('tmux show-env DOTS_BG_LUMINANCE') !~# '^-.*'
-        if split(trim(system('tmux show-env DOTS_BG_LUMINANCE')), '=')[1] == "light"
-          let l:background = "light"
-        else
-          let l:background = "dark"
-        endif
-      endif
+      let l:background = matchstr(
+            \ trim(system('tmux show-env DOTS_BG_LUMINANCE')),
+            \ '^DOTS_BG_LUMINANCE=\zs.*')
+      let l:scheme = matchstr(
+            \ trim(system('tmux show-env DOTS_THEME')),
+            \ '^DOTS_THEME=\zs.*')
     else
-      if exists('$DOTS_BG_LUMINANCE') && $DOTS_BG_LUMINANCE == 'light'
-          let l:background = "light"
-      else
-          let l:background = "dark"
-      endif
+      let l:background = $DOTS_BG_LUMINANCE
+      let l:scheme = $DOTS_THEME
     endif
+    let l:scheme_default = 'seoul256'
+    let l:background = l:background ==# 'light' ? 'light' : 'dark'
+    let l:scheme = empty(l:scheme) ? l:scheme_default : l:scheme
 
     " set background before colorscheme
-    execute "set background=" . l:background
+    let &background = l:background
 
-    " Change colorscheme
+    " change colorscheme
     try
-      if a:0 > 0
-        execute 'colorscheme ' . a:1
-      else
-        if !empty($TMUX)
-          if system('tmux show-env DOTS_THEME') !~# '^-.*'
-            let l:scheme = split(trim(system('tmux show-env DOTS_THEME')), '=')[1]
-          endif
-        else
-          if exists('$DOTS_THEME')
-            let l:scheme = $DOTS_THEME
-          endif
-        endif
-
-        if l:scheme =~ 'rose-pine.*'
-          let g:rose_pine_variant = split(l:scheme, "-")[-1]
-          let l:scheme = 'rose-pine'
-          lua << EOF
+      if a:0
+        let l:scheme = a:1
+      elseif l:scheme =~# '^rose-pine'
+        let g:rose_pine_variant = l:scheme ==# 'rose-pine'
+              \ ? 'main'
+              \ : split(l:scheme, '-')[-1]
+        let l:scheme = 'rose-pine'
+        lua << EOF
 require("rose-pine").setup({
   dark_variant = vim.g.rose_pine_variant,
   dim_inactive_windows = false,
@@ -344,20 +329,18 @@ require("rose-pine").setup({
   }
 })
 EOF
-          unlet g:rose_pine_variant
-        elseif l:scheme =~ 'zenwritten.*'
-          let l:scheme = 'zenwritten'
-        endif
-
-        execute 'colorscheme ' . l:scheme
+        unlet g:rose_pine_variant
+      elseif l:scheme =~# '^zenwritten'
+        let l:scheme = 'zenwritten'
       endif
+
+      execute 'colorscheme ' . l:scheme
     catch
-      colorscheme seoul256
+      execute 'colorscheme ' . l:scheme_default
     endtry
 
-    " set background again after colorscheme
-    execute "set background=" . l:background
-
+    " restore background if overridden by colorscheme
+    let &background = l:background
   endfunction
 
   call ChangeBackground()
@@ -577,26 +560,21 @@ EOF
   function! s:yank(text) abort
     " if in tmux, update environment variable to yank properly
     if !empty($TMUX)
-      " if SSH_TTY is set
-      if system('tmux show-env SSH_TTY') !~# '^-.*'
-        let $SSH_TTY = split(trim(system('tmux show-env SSH_TTY')), '=')[1]
-      endif
-      " if DISPLAY is set
-      if system('tmux show-env DISPLAY') !~# '^-.*'
-        let $DISPLAY = split(trim(system('tmux show-env DISPLAY')), '=')[1]
-      endif
+      let $SSH_TTY = matchstr(trim(system('tmux show-env SSH_TTY')), '^SSH_TTY=\zs.*')
+      let $DISPLAY = matchstr(trim(system('tmux show-env DISPLAY')), '^DISPLAY=\zs.*')
     endif
     " try osc52 first
     if executable('osc52')
       let escape = system('osc52', a:text)
-      if v:shell_error
-        echoerr escape
-        echo 'Using X11 to copy'
-        call setreg('+', a:text)
+      if !v:shell_error
+        return
       endif
-    else
-      call setreg('+', a:text)
+      echohl WarningMsg
+      echom 'OSC52 failed: ' . trim(escape)
+      echohl None
     endif
+
+    call setreg('+', a:text)
   endfunction
 
   function! s:yank_wrapper(type, ...) abort
