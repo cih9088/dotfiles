@@ -599,34 +599,33 @@ EOF
     endif
   endfunction
 
-  function! s:get_from_marker(m_start, m_end)
-    " Why is this not a built-in Vim script function?!
-    let [line_start, column_start] = getpos(a:m_start)[1:2]
-    let [line_end, column_end] = getpos(a:m_end)[1:2]
-    let lines = getline(line_start, line_end)
-    if len(lines) == 0
-      return ''
-    endif
-    let lines[-1] = lines[-1][: column_end - (&selection == 'inclusive' ? 1 : 2)]
-    let lines[0] = lines[0][column_start - 1:]
-    return join(lines, "\n")
-  endfunction
-
-  function! s:yank_wrapper(type, ...)
+  function! s:yank_wrapper(type, ...) abort
     let sel_save = &selection
-    let &selection = "inclusive"
-    let reg_save = @@
+    let cli_save = &clipboard
+    let reg_save = getreginfo('"')
+    let zero_save = getreginfo('0')
 
-    if a:0  " Invoked from Visual mode
-      call s:yank(s:get_from_marker("'<", "'>'"))
-    elseif a:type == 'line'
-      call s:yank(s:get_from_marker("'[", "']'"))
-    else
-      call s:yank(s:get_from_marker("`[", "`]'"))
-    endif
+    try
+      set clipboard=
+      if a:0
+        silent noautocmd normal! gvy
+      else
+        set selection=inclusive
+        if a:type ==# 'line'
+          silent noautocmd normal! '[V']y
+        else
+          silent noautocmd normal! `[v`]y
+        endif
+      endif
+      let text = getreg('"')
+    finally
+      let &selection = sel_save
+      call setreg('0', zero_save)
+      call setreg('"', reg_save)
+      let &clipboard = cli_save
+    endtry
 
-    let &selection = sel_save
-    let @@ = reg_save
+    call s:yank(text)
   endfunction
 
   nmap <silent> <leader>y :set opfunc=<SID>yank_wrapper<CR>g@
