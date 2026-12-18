@@ -196,12 +196,13 @@
   set nobackup                          " do not create backup file
   set noswapfile                        " do not create swap file
   set visualbell                        " visualbell on
-  set fencs=ucs-bom,utf-8,euc-kr.latin1 " hangle goes euc-kr, unicode goes unicode
+  set fencs=ucs-bom,utf-8,euc-kr,latin1 " hangle goes euc-kr, unicode goes unicode
   set fileencoding=utf-8                " file saving encoding
   if exists('+termencoding')
     set tenc=utf-8                      " terminal encoding
   endif
   set backspace=eol,start,indent        " go to earlier line where the cursor is positioned at end of the line, start of the line and indent
+  set virtualedit=block                 " Allow cursor beyond EOL in Visual Block mode
   set hidden                            " unsaved changes in buffer is hidden not quit
   set history=1000                      " remember more commands and search history
   set undofile                          " Maintain undo history between sessions
@@ -248,7 +249,7 @@
   set wildignore+=*.zip,*.tar.gz,*.tar.bz2,*.rar,*.tar.xz
   set wildignore+=*/vendor/gems/*,*/vendor/cache/*,*/.bundle/*,*/.sass-cache/*
   set wildignore+=*.swp,*~,._*
-  set wildignore+=_pycache_,.DS_Store,.vscode,.localized
+  set wildignore+=__pycache__,.DS_Store,.vscode,.localized
 
   " Resize panes whenever containing window resized.
   augroup resize_window
@@ -474,7 +475,7 @@ EOF
   nnoremap <Left> :vertical resize +2<CR>
   nnoremap <Right> :vertical resize -2<CR>
   nnoremap <Up> :resize -2<CR>
-  nnoremap <Down> :resize +2<CR><Paste>
+  nnoremap <Down> :resize +2<CR>
 
 
 " Buffer navigation
@@ -808,7 +809,7 @@ EOF
   command! -nargs=? -complete=command -bar -range -bang Redir silent call Redir(<q-args>, <range>, <line1>, <line2>, '<bang>')
 
 
-" Improved grep 
+" Improved grep
 " https://gist.github.com/romainl/56f0c28ef953ffc157f36cc495947ab3
 " ---------------------------------------------------------------------------------------
   function! Grep(...)
@@ -873,27 +874,45 @@ EOF
 " neovim python support
 " ---------------------------------------------------------------------------------------
   if has('nvim')
-    let g:python_host_prog = system("echo -n $HOME/.virtualenvs/neovim2/bin/python")
-    let g:python3_host_prog = system("echo -n $HOME/.virtualenvs/neovim3/bin/python")
+    let g:python_host_prog = expand('~/.virtualenvs/neovim2/bin/python')
+    let g:python3_host_prog = expand('~/.virtualenvs/neovim3/bin/python')
   endif
 
 
 " Remove trailing whitespaces on save
 " ---------------------------------------------------------------------------------------
-  function! StripTrailingWhitespaces()
-    let l = line(".")
-    let c = col(".")
-    %s/\s\+$//e
-    call cursor(l, c)
+  let s:strip_whitespace_filetypes = [
+      \ 'c', 'cpp', 'cmake', 'rust', 'go', 'zig',
+      \ 'java', 'python', 'ruby',
+      \ 'javascript', 'javascriptreact', 'typescript', 'typescriptreact',
+      \ 'html', 'css', 'scss', 'less',
+      \ 'sh', 'bash', 'zsh', 'fish',
+      \ 'vim', 'lua',
+      \ 'terraform', 'hcl',
+      \ 'sshconfig', 'dockerfile',
+      \ ]
+  function! StripTrailingWhitespace() abort
+    let view = winsaveview()
+    try
+      keeppatterns %s/\s\+$//e
+    finally
+      call winrestview(view)
+    endtry
   endfunction
-  autocmd FileType c,cpp,java,javascript,html,ruby,python,pandoc
-        \ autocmd BufWritePre <buffer> :call StripTrailingWhitespaces()
+  augroup StripTrailingWhitespace
+    autocmd!
+    autocmd BufWritePre *
+          \ if index(s:strip_whitespace_filetypes, &ft) >= 0
+          \ | call StripTrailingWhitespace()
+          \ | endif
+  augroup END
 
 
 " Disable few things on file larger than 250mb
 " ---------------------------------------------------------------------------------------
   let g:LargeFile = 1024 * 1024 * 250
   augroup LargeFile
+    autocmd!
     autocmd BufReadPre * let f=getfsize(expand("<afile>")) | if f > g:LargeFile || f == -2 | call LargeFile() | endif
   augroup END
 
@@ -907,13 +926,16 @@ EOF
     " no undo possible
     setlocal undolevels=-1
     " display message
-    autocmd VimEnter *  echo 'The file is larger than ' . (g:LargeFile / 1024 / 1024) . ' MB, so some options are changed (see .vimrc for details).'
+    echom printf('Large file detected (> %d MB). Undo and writing disabled.', g:LargeFile / 1024 / 1024)
   endfunction
 
 
 " Vim jump to the last position when reopening a file
 " ---------------------------------------------------------------------------------------
-  autocmd BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") | exe "normal! g'\"" | endif
+  augroup restoreCursor
+    autocmd!
+    autocmd BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") | exe "normal! g'\"" | endif
+  augroup END
 
 
 " auto marker
@@ -945,7 +967,7 @@ EOF
 " ---------------------------------------------------------------------------------------
   function! Cd()
     if !empty($TMUX)
-      call system("tmux new-window -c " . expand('%:p:h'))
+      call system("tmux new-window -c " . shellescape(expand('%:p:h')))
     else
       echo "You are not in tmux session. Copy directory into clipboard instead."
       execute 'CopyFileDir'
@@ -1107,7 +1129,10 @@ EOF
       nmap <buffer><C-o> o
       nmap <buffer><C-i> O
     endfunction
-    autocmd FileType gitmessengerpopup call <SID>setup_git_messenger_popup()
+    augroup gitMessenger
+      autocmd!
+      autocmd FileType gitmessengerpopup call <SID>setup_git_messenger_popup()
+    augroup END
   endif
 
 
@@ -1226,7 +1251,10 @@ EOF
       call search('\V'.line, 'c')
       normal! zz
     endfunction
-    autocmd! FileType GV nnoremap <buffer> <silent> + :call <sid>gv_expand()<cr>
+    augroup gv
+      autocmd!
+      autocmd FileType GV nnoremap <buffer> <silent> + :call <sid>gv_expand()<cr>
+    augroup END
   endif
 
 
@@ -1242,7 +1270,7 @@ EOF
           \ { 's': s:dotfiles_path . '/tmux/tmux.conf' },
           \ { 'z': s:dotfiles_path . '/zsh/zshrc' },
           \ { 'x': s:dotfiles_path . '/zsh/zpreztorc' },
-          \ { 'c': s:dotfiles_path . '/config/fish/config.fish' },
+          \ { 'c': s:dotfiles_path . '/fish/config.fish' },
           \]
     let g:startify_change_to_dir = 0
   endif
@@ -1365,7 +1393,7 @@ EOF
         exe winnum . "wincmd w"
       else
         " Make new split as usual
-        exe "vsplit " . fname
+        exe "vsplit " . fnameescape(fname)
       endif
       " Execute the cursor movement command
       exe call
@@ -1384,7 +1412,10 @@ EOF
     endfunction
 
     " Highlight the symbol and its references when holding the cursor.
-    autocmd CursorHold * silent call CocActionAsync('highlight')
+    augroup cocHilight
+      autocmd!
+      autocmd CursorHold * silent call CocActionAsync('highlight')
+    augroup END
 
     " Symbol renaming.
     nmap <leader>rn <Plug>(coc-rename)
@@ -1403,8 +1434,6 @@ EOF
     command! -nargs=? Fold   :call CocAction('fold', <f-args>)
 
   endif
-
-  echo expand('<abuf>')
 
 
 " fatih/vim-go
