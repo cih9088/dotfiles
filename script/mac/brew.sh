@@ -1,14 +1,33 @@
 #!/usr/bin/env bash
 # https://github.com/donnemartin/dev-setup/blob/master/brew.sh
 
+set -euo pipefail
+
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
 . ${DIR}/../helpers/common.sh
 
-# Ask for the administrator password upfront.
-sudo -v
+# Ask sudo password
+read -rs -p "Enter the password of $USER: " SUDO_PASS
+echo
+if ! printf '%s\n' "$SUDO_PASS" | sudo -S -v 2>/dev/null; then
+  echo "Invalid password." >&2
+  exit 1
+fi
 
-# Keep-alive: update existing `sudo` time stamp until the script has finished.
-while true; do sudo -n true; sleep 60; kill -0 "$$" || exit; done 2>/dev/null &
+SUDO_ASKPASS="$(mktemp)"
+chmod 700 "$SUDO_ASKPASS"
+export SUDO_ASKPASS
+
+cat <<'EOF' > "$SUDO_ASKPASS"
+#!/usr/bin/env bash
+printf '%s\n' "$SUDO_PASS"
+EOF
+
+cleanup() {
+  rm -f "${SUDO_ASKPASS:-}"
+  unset SUDO_PASS SUDO_ASKPASS
+}
+trap cleanup EXIT INT TERM HUP
 
 # Add default homebrew path
 PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin${PATH+:$PATH}";
