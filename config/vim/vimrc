@@ -972,25 +972,26 @@ EOF
 
 " Edit quickfix and loclist
 " ---------------------------------------------------------------------------------------
-  function! s:removeQfAtCursor() abort
-    let currline = line('.')
-    let items = getqflist()->filter({ index -> (index + 1) != currline })
-    call setqflist(items, 'r')
-    execute 'normal ' . currline . 'G'
-  endfunction
+  function! s:removeItemsFromQF() range abort
+    let is_loclist = getwininfo(win_getid())[0]['loclist']
+    let items = is_loclist ? getloclist(0) : getqflist()
+    if empty(items)
+      return
+    endif
 
-  function! s:removeQfFromSelected() abort
-    let startline = line("'<")
-    let endline = line("'>")
-    let items = getqflist()->filter({ index -> (index + 1) < startline || (index + 1) > endline })
-    call setqflist(items, 'r')
-    execute 'normal ' . startline . 'G'
+    call remove(items, a:firstline - 1, a:lastline - 1)
+    if is_loclist
+      call setloclist(0, items, 'r')
+    else
+      call setqflist(items, 'r')
+    endif
+    call cursor(a:firstline, 1)
   endfunction
-
-  augroup removeQf
+  augroup editQF
     autocmd!
-    autocmd FileType qf nnoremap <buffer><silent> dd :call <SID>removeQfAtCursor()<CR>
-    autocmd FileType qf vnoremap <buffer><silent> x :call <SID>removeQfFromSelected()<CR>
+    autocmd FileType qf nnoremap <buffer><silent> dd :call <SID>removeItemsFromQF()<CR>
+    autocmd FileType qf xnoremap <buffer><silent> d  :call <SID>removeItemsFromQF()<CR>
+    autocmd FileType qf xnoremap <buffer><silent> x  :call <SID>removeItemsFromQF()<CR>
   augroup END
 
 
