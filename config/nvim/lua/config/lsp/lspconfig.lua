@@ -68,6 +68,25 @@ function M.setup()
     vim.lsp.enable(vim.tbl_keys(configs_to_be_enabled))
   end
 
+  vim.api.nvim_create_user_command("Format", function(args)
+    local range = nil
+    if args.range > 0 then
+      local end_line = vim.api.nvim_buf_get_lines(0, args.line2 - 1,
+      args.line2, true)[1]
+      range = {
+        start = { args.line1, 0 },
+        ["end"] = { args.line2, #end_line },
+      }
+    end
+
+    local conform = utils.safe_require({ "conform", ignore = true })
+    if conform then
+      conform.format({ async = true, lsp_format = "fallback", range = range })
+    else
+      vim.lsp.buf.format({ async = true, range = range })
+    end
+  end, { range = true, desc = "Format buffer or selection" })
+
   vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup("UserLspConfig", {}),
     callback = function(ev)
@@ -117,24 +136,6 @@ function M.setup()
       -- end, bufopts)
       vim.keymap.set("n", "grn", vim.lsp.buf.rename, bufopts)
       vim.keymap.set({ "n", "v" }, "gra", vim.lsp.buf.code_action, bufopts)
-
-      vim.api.nvim_buf_create_user_command(ev.buf, "Format", function(args)
-        local range = nil
-        if args.count ~= -1 then
-          local end_line = vim.api.nvim_buf_get_lines(0, args.line2 - 1, args.line2, true)[1]
-          range = {
-            start = { args.line1, 0 },
-            ["end"] = { args.line2, end_line:len() },
-          }
-        end
-
-        local conform = utils.safe_require("conform")
-        if conform then
-          conform.format({ async = true, lsp_format = "fallback", range = range })
-        else
-          vim.lsp.buf.format({ async = true, range = range })
-        end
-      end, { range = true })
 
       -- Setup inlay hints
       if client.server_capabilities.inlayHintProvider then

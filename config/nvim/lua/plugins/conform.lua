@@ -2,6 +2,26 @@ local M = {}
 
 local utils = require("utils")
 
+function M.formatexpr()
+  -- Preserve native automatic formatting in insert mode
+  if vim.fn.mode():match("^[iR]") then
+    return 1
+  end
+
+  local opts = { async = false }
+
+  if vim.v.count < vim.fn.line("$") then
+    local first = vim.v.lnum
+    local last = first + vim.v.count - 1
+    opts.range = {
+      start = { first, 0 },
+      ["end"] = { last, #vim.fn.getline(last) },
+    }
+  end
+
+  return require("conform").format(opts) and 0 or 1
+end
+
 function M.setup()
   local conform = utils.safe_require("conform")
 
@@ -67,7 +87,7 @@ function M.setup()
       },
     })
 
-    vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+    vim.o.formatexpr = "v:lua.require'plugins.conform'.formatexpr()"
   end
 end
 
