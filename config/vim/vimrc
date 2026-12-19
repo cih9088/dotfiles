@@ -44,7 +44,6 @@
     packadd comment
   elseif ! has("nvim-0.10")
     Plug 'tpope/vim-commentary'
-    " Plug 'scrooloose/nerdcommenter'
   endif
 
   Plug 'christoomey/vim-tmux-navigator'
@@ -102,7 +101,7 @@
 
   " Plug 'LunarWatcher/auto-pairs'
   Plug 'AndrewRadev/splitjoin.vim'
-  Plug 'liuchengxu/vista.vim'
+  Plug 'liuchengxu/vista.vim', { 'on': 'Vista' }
   Plug 'kkoomen/vim-doge', { 'do': { -> doge#install() } }
 
 
@@ -110,12 +109,10 @@
 " ---------------------------------------------------------------------------------------
 
   if has("nvim-0.7")
-    Plug 'williamboman/mason.nvim', { 'do': ':MasonUpdate' }
-    Plug 'williamboman/mason-lspconfig.nvim'
-    Plug 'jay-babu/mason-null-ls.nvim'
+    Plug 'mason-org/mason.nvim', { 'do': ':MasonUpdate' }
+    Plug 'WhoIsSethDaniel/mason-tool-installer.nvim'
     Plug 'neovim/nvim-lspconfig'
     Plug 'linrongbin16/lsp-progress.nvim'
-    Plug 'nvimtools/none-ls.nvim'
     Plug 'stevearc/conform.nvim'
 
     Plug 'L3MON4D3/LuaSnip'  " snippet engine
@@ -170,7 +167,7 @@
   else
     Plug 'liuchengxu/vim-which-key', { 'on': ['WhichKey', 'WhichKey!'] }
   endif
-  Plug 'junegunn/goyo.vim'
+  Plug 'junegunn/goyo.vim', { 'on': 'Goyo' }
 
 
 " Initialize plugin system
@@ -1273,6 +1270,7 @@ EOF
           \ { 'c': s:dotfiles_path . '/fish/config.fish' },
           \]
     let g:startify_change_to_dir = 0
+    let g:startify_disable_at_vimenter = 1
   endif
 
 

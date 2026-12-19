@@ -4,8 +4,7 @@ local utils = require("utils")
 
 function M.setup()
   local mason = utils.safe_require("mason")
-  local mason_lspconfig = utils.safe_require("mason-lspconfig")
-  local mason_null_ls = utils.safe_require("mason-null-ls")
+  local mason_tool_installer = utils.safe_require("mason-tool-installer")
 
   if mason then
     mason.setup({
@@ -19,68 +18,87 @@ function M.setup()
     })
   end
 
-  if mason_lspconfig then
-    mason_lspconfig.setup({
+  if mason_tool_installer then
+    mason_tool_installer.setup({
       ensure_installed = {
+        -- python
         "basedpyright",
-        "gopls",
-        "rust_analyzer",
-        "bashls",
-        "vimls",
-        "lua_ls",
-        "cmake",
-        "clangd",
-        "html",
-        "cssls",
-        "ts_ls",
-        "tailwindcss",
-        "emmet_language_server",
-        "yamlls",
-        "helm_ls",
-        "ansiblels",
-        "jsonls",
-        "terraformls",
-        "taplo",
-        "zls",
-      },
-      automatic_installation = true,
-    })
-  end
-
-  if mason_null_ls then
-    mason_null_ls.setup({
-      ensure_installed = {
+        "ruff",
         "black",
         "isort",
-        "ruff",
+        "debugpy",
 
-        "prettierd",
-        "eslint-lsp",
-
-        "ansiblelint",
-
-        "shellcheck",
-        "shfmt",
-
+        -- go
+        "gopls",
         "goimports",
         "golines",
+        "delve",
 
-        "yamlfmt",
+        -- rust
+        "rust-analyzer",
 
-        "stylua",
+        -- c/c++, rust
+        "clangd",
+        "codelldb",
 
+        -- cmake
+        "cmake-language-server",
         "cmakelang",
 
-        "debugpy",
-        "js-debug-adapter",
-        "codelldb",
-        "delve",
+        -- zig
+        "zls",
+
+        -- shell
+        "bash-language-server",
+        "shellcheck",
+        "shfmt",
         "bash-debug-adapter",
 
+        -- lua
+        "lua-language-server",
+        "stylua",
+
+        -- vimscript
+        "vim-language-server",
+
+        -- javascript / typescript
+        "typescript-language-server",
+        "eslint-lsp",
+        "js-debug-adapter",
+
+        -- web
+        "html-lsp",
+        "css-lsp",
+        "tailwindcss-language-server",
+        "emmet-language-server",
+        "prettierd",
+
+        -- json
+        "json-lsp",
+
+        -- yaml
+        "yaml-language-server",
+        "yamlfmt",
+
+        -- toml
+        "taplo",
+
+        -- ansible
+        "ansible-language-server",
+        "ansible-lint",
+
+        -- helm
+        "helm-ls",
+
+        -- terraform
+        "terraform-ls",
+
+        -- tree-sitter
         "tree-sitter-cli",
       },
     })
   end
+
 end
 
 return M
