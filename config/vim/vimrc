@@ -72,7 +72,11 @@
   " https://github.com/tpope/vim-vinegar/issues/136#issuecomment-1993962767
   " Plug 'tpope/vim-vinegar'
   Plug 'vollowx/vim-vinegar'
-  Plug 'rrethy/vim-hexokinase', { 'do': 'make hexokinase' }
+  if has('nvim-0.10')
+    Plug 'catgoose/nvim-colorizer.lua'
+  else
+    Plug 'rrethy/vim-hexokinase', { 'do': 'make hexokinase' }
+  endif
   Plug 'chrisbra/csv.vim', { 'for': 'csv' }
 
   if has("nvim-0.5")
@@ -1634,6 +1638,13 @@ EOF
 " ---------------------------------------------------------------------------------------
   if IsPlugInstalled('debugprint.nvim')
     lua require('debugprint').setup({})
+  endif
+
+
+" catgoose/nvim-colorizer.lua
+" ---------------------------------------------------------------------------------------
+  if IsPlugInstalled('nvim-colorizer.lua')
+    lua require('colorizer').setup({})
   endif
 
 " }}}
