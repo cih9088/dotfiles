@@ -99,6 +99,7 @@
   if has("nvim-0.5")
     Plug 'nvim-treesitter/nvim-treesitter', { 'branch': 'main', 'do': ':TSUpdate' }
     Plug 'nvim-treesitter/nvim-treesitter-context'
+    Plug 'nvim-treesitter/nvim-treesitter-textobjects', { 'branch': 'main' }
   elseif has('nvim')
     Plug 'numirias/semshi', { 'do': ':UpdateRemotePlugins', 'for': 'python' }
   endif
@@ -1582,6 +1583,13 @@ EOF
 " ---------------------------------------------------------------------------------------
   if IsPlugInstalled('nvim-treesitter-context')
     lua require('plugins.nvim-treesitter-context').setup({})
+  endif
+
+
+" nvim-treesitter/nvim-treesitter-textobjects
+" ---------------------------------------------------------------------------------------
+  if IsPlugInstalled('nvim-treesitter-textobjects')
+    lua require('plugins.nvim-treesitter-textobjects').setup({})
   endif
 
 
